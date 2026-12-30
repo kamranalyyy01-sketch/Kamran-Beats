@@ -1,0 +1,55 @@
+name: Build Kamran Beats APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip KamranBeats-project.zip
+        run: |
+          mkdir -p app_src
+          unzip -q KamranBeats-project.zip -d app_src
+          if [ $(ls -1 app_src | wc -l) -eq 1 ] && [ -d "app_src/$(ls -1 app_src)" ]; then
+            SUBDIR=$(ls -1 app_src)
+            mv app_src/"$SUBDIR"/* app_src/ || true
+            mv app_src/"$SUBDIR"/.* app_src/ 2>/dev/null || true
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies and generate Android project
+        working-directory: ./app_src
+        run: |
+          npm install --legacy-peer-deps
+          npx expo prebuild --platform android --non-interactive
+
+      - name: Build Release/Debug APK
+        working-directory: ./app_src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease || ./gradlew assembleDebug
+
+      - name: Upload KamranBeats APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KamranBeats-APK
+          path: app_src/android/app/build/outputs/apk/**/*.apk
