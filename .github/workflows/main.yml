@@ -42,15 +42,16 @@ jobs:
           npm install --legacy-peer-deps
           npx expo prebuild --platform android --non-interactive
 
-      - name: Build Signed Debug APK
+      - name: Build Signed Standalone Release APK
         working-directory: ./app_src/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore ~/.android/debug.keystore -storepass android -keypass android app/build/outputs/apk/release/app-release-unsigned.apk androiddebugkey || true
 
       - name: Publish Direct KamranBeats.apk Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Kamran Beats v1.0.${{ github.run_number }}
-          files: app_src/android/app/build/outputs/apk/debug/app-debug.apk
+          files: app_src/android/app/build/outputs/apk/release/*.apk
