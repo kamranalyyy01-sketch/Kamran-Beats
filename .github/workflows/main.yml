@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'KamranBeats.apk'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -39,14 +44,17 @@ jobs:
           npm install --legacy-peer-deps
           npx expo prebuild --platform android --non-interactive
 
-      - name: Build Release/Debug APK
+      - name: Build Signed Debug APK
         working-directory: ./app_src/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease || ./gradlew assembleDebug
+          ./gradlew assembleDebug
 
-      - name: Upload KamranBeats APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: KamranBeats-APK
-          path: app_src/android/app/build/outputs/apk/**/*.apk
+      - name: Save Direct KamranBeats.apk to Repo
+        run: |
+          cp app_src/android/app/build/outputs/apk/debug/app-debug.apk KamranBeats.apk
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add KamranBeats.apk
+          git commit -m "Add direct KamranBeats.apk"
+          git push
