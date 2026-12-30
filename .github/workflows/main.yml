@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths-ignore:
-      - 'KamranBeats.apk'
 
 permissions:
   contents: write
@@ -50,11 +48,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Save Direct KamranBeats.apk to Repo
-        run: |
-          cp app_src/android/app/build/outputs/apk/debug/app-debug.apk KamranBeats.apk
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add KamranBeats.apk
-          git commit -m "Add direct KamranBeats.apk"
-          git push
+      - name: Publish Direct KamranBeats.apk Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Kamran Beats v1.0.${{ github.run_number }}
+          files: app_src/android/app/build/outputs/apk/debug/app-debug.apk
